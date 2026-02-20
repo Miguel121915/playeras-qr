@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Tumba | Rock & Metal Wear</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { 
+            --rojo-sangre: #8b0000; 
+            --negro-metal: #0a0a0a; 
+            --gris-lapida: #1a1a1a; 
+            --blanco-hueso: #e0e0e0; 
+            --verde-oxido: #2e7d32; 
+        }
+        body { 
+            font-family: 'Courier New', Courier, monospace; 
+            background: var(--negro-metal); 
+            color: var(--blanco-hueso); 
+            margin: 0; 
+            padding-bottom: 50px; 
+        }
+        header { 
+            background: #000; 
+            padding: 30px; 
+            text-align: center; 
+            border-bottom: 5px solid var(--rojo-sangre);
+            text-transform: uppercase;
+        }
+        .logo-tumba { 
+            font-size: 40px; 
+            color: var(--rojo-sangre); 
+            text-shadow: 2px 2px #000, 0 0 15px var(--rojo-sangre);
+            font-weight: bold;
+        }
+
+        /* Tienda de Playeras */
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        
+        .card { 
+            background: var(--gris-lapida); 
+            border-radius: 0; 
+            padding: 20px; 
+            text-align: center; 
+            border: 1px solid #333; 
+            transition: 0.3s; 
+        }
+        .card:hover { border-color: var(--rojo-sangre); box-shadow: 0 0 15px var(--rojo-sangre); }
+        .img-shirt { width: 100%; height: 200px; background: #000; margin-bottom: 15px; object-fit: contain; }
+        
+        /* Sidebar Carrito Rockero */
+        .btn-flotante { position: fixed; z-index: 1000; cursor: pointer; border: none; font-weight: bold; text-transform: uppercase; }
+        .cart-trigger { top: 20px; right: 20px; background: var(--rojo-sangre); color: white; padding: 12px 20px; border: 1px solid #000; }
+        
+        #sidebar { 
+            position: fixed; right: -400px; top: 0; width: 350px; height: 100%; 
+            background: #050505; z-index: 1005; transition: 0.4s; padding: 20px; 
+            box-shadow: -5px 0 30px rgba(0,0,0,0.9); overflow-y: auto; border-left: 2px solid var(--rojo-sangre);
+        }
+        #sidebar.open { right: 0; }
+        
+        .item-carrito { 
+            background: #111; padding: 15px; margin-bottom: 10px; 
+            border-left: 5px solid var(--rojo-sangre); display: flex; 
+            justify-content: space-between; align-items: center; 
+        }
+        
+        .metodo-pago { border: 1px solid #444; padding: 12px; margin-top: 10px; cursor: pointer; color: #888; text-align: center; }
+        .metodo-pago.selected { border-color: var(--rojo-sangre); background: #200; color: white; }
+        
+        .btn-main { 
+            background: var(--rojo-sangre); color: white; border: none; 
+            padding: 15px; width: 100%; font-weight: bold; cursor: pointer; 
+            margin-top: 15px; text-transform: uppercase; letter-spacing: 2px;
+        }
+
+        /* Modal de Validación Hueso */
+        #modal-2fa { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; 
+        }
+        .modal-content { background: #eee; padding: 30px; text-align: center; width: 320px; color: #000; border: 4px solid var(--rojo-sangre); }
+        
+        input#pin-input { 
+            width: 100%; text-align: center; font-size: 2rem; padding: 10px; 
+            border: 2px solid #000; margin: 15px 0; box-sizing: border-box; background: #fff;
+        }
+        
+        .comprobante { 
+            text-align: left; background: #fff; padding: 15px; border: 1px solid #000; 
+            font-family: 'Courier New', monospace; font-size: 0.8rem; margin-top: 10px; color: #000; 
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-tumba">💀 LA TUMBA 💀</div>
+        <p>PLAYERAS PARA EL INFRAMUNDO</p>
+    </header>
+
+    <button class="btn-flotante cart-trigger" onclick="toggleSidebar()">💀 MI BOTÍN (<span id="cart-count">0</span>)</button>
+
+    <div id="sidebar">
+        <h2 onclick="toggleSidebar()" style="cursor:pointer; color:var(--rojo-sangre);">✕ CERRAR</h2>
+        <div id="lista-carrito"></div>
+        <hr style="border: 0.5px solid var(--rojo-sangre);">
+        <h3>Total: <span id="total-precio">$0.00</span></h3>
+        <p><b>Paga o Muere:</b></p>
+        <div class="metodo-pago" onclick="selMet('Cripto Muerte', this)">💀 Cripto</div>
+        <div class="metodo-pago" onclick="selMet('Tarjeta Negra', this)">💳 Tarjeta</div>
+        <button class="btn-main" id="btn-comprar" style="display:none;" onclick="abrir2FA()">INVOCAR PAGO</button>
+    </div>
+
+    <div class="container">
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div id="modal-2fa">
+        <div class="modal-content" id="modal-dinamico">
+            <h3 style="color:var(--rojo-sangre);">RITUAL DE SEGURIDAD</h3>
+            <p style="font-size:0.8rem;">Escanea el código para obtener tu PIN de acceso.</p>
+            <div id="qrcode" style="display:flex; justify-content:center; margin:15px 0;"></div>
+            <input type="number" id="pin-input" placeholder="000000">
+            <button class="btn-main" onclick="procesarPagoDefinitivo()">CONFIRMAR CARGO</button>
+            <p onclick="cerrar2FA()" style="color:#666; cursor:pointer; margin-top:15px; font-size:0.8rem;">Abortar</p>
+        </div>
+    </div>
+
+    <script>
+        const playeras = [
+            { n: "Black Sabbath Classic", p: 350, img: "https://m.media-amazon.com/images/I/71u9pC2XWpL._AC_UX679_.jpg" },
+            { n: "Metallica Master of Puppets", p: 380, img: "https://m.media-amazon.com/images/I/71N6iI3I4eL._AC_UX679_.jpg" },
+            { n: "Iron Maiden Eddie", p: 400, img: "https://m.media-amazon.com/images/I/81hR+Nl8bSL._AC_SY879_.jpg" },
+            { n: "Slayer Eagle", p: 360, img: "https://m.media-amazon.com/images/I/61Nf6tYgJkL._AC_UX679_.jpg" },
+            { n: "Pantera CFH", p: 340, img: "https://m.media-amazon.com/images/I/61H7W0RtoGL._AC_UX679_.jpg" },
+            { n: "Death Spiritual Healing", p: 420, img: "https://m.media-amazon.com/images/I/71X8R8G5nAL._AC_UX679_.jpg" }
+        ];
+
+        let cart = []; let met = "";
+        const PIN_ACCESO = "666999"; 
+
+        const g = document.getElementById("grid");
+        playeras.forEach((p, i) => {
+            g.innerHTML += `
+                <div class="card">
+                    <img src="${p.img}" class="img-shirt">
+                    <b>${p.n}</b>
+                    <p style="color:var(--rojo-sangre); font-weight:bold;">$${p.p}.00</p>
+                    <button onclick="add(${i})" class="btn-main" style="padding:10px;">Añadir</button>
+                </div>`;
+        });
+
+        function add(idx) {
+            cart.push({ id: Date.now(), n: playeras[idx].n, p: playeras[idx].p });
+            upd();
+            if(!document.getElementById("sidebar").classList.contains("open")) toggleSidebar();
+        }
+
+        function del(id) { cart = cart.filter(x => x.id !== id); upd(); }
+
+        function upd() {
+            const l = document.getElementById("lista-carrito");
+            let t = 0; l.innerHTML = "";
+            cart.forEach(x => { 
+                t += x.p; 
+                l.innerHTML += `<div class="item-carrito"><span>${x.n}</span> <b>$${x.p}</b> <button style="background:none; border:none; color:red; cursor:pointer;" onclick="del(${x.id})">✕</button></div>`; 
+            });
+            document.getElementById("cart-count").innerText = cart.length;
+            document.getElementById("total-precio").innerText = `$${t.toFixed(2)}`;
+        }
+
+        function selMet(m, el) {
+            document.querySelectorAll('.metodo-pago').forEach(x => x.classList.remove('selected'));
+            el.classList.add('selected'); met = m;
+            document.getElementById("btn-comprar").style.display = "block";
+        }
+
+        function abrir2FA() {
+            document.getElementById("qrcode").innerHTML = "";
+            new QRCode(document.getElementById("qrcode"), { text: "LA TUMBA PIN: " + PIN_ACCESO, width: 120, height: 120 });
+            document.getElementById("modal-2fa").style.display = "flex";
+        }
+
+        function procesarPagoDefinitivo() {
+            const pinVal = document.getElementById("pin-input").value;
+            if (pinVal !== PIN_ACCESO) return alert("Código erróneo. Escanea el código del inframundo (666999).");
+            
+            const total = document.getElementById("total-precio").innerText;
+            document.getElementById("modal-dinamico").innerHTML = `
+                <div style="font-size:50px;">💀</div>
+                <h2 style="color:var(--verde-oxido);">¡ALMA COBRADA!</h2>
+                <div class="comprobante">
+                    <b>RECIBO DE LA TUMBA</b><br>
+                    ---------------------------<br>
+                    Folio: TM-${Math.floor(Math.random()*899999 + 100000)}<br>
+                    Monto: ${total}<br>
+                    Método: ${met}<br>
+                    Estado: PAGADO
+                </div>
+                <button class="btn-main" onclick="location.reload()">VOLVER A LA TIENDA</button>
+            `;
+            cart = []; upd();
+        }
+
+        function toggleSidebar() { document.getElementById("sidebar").classList.toggle("open"); }
+        function cerrar2FA() { document.getElementById("modal-2fa").style.display = "none"; }
+    </script>
+</body>
+</html>
